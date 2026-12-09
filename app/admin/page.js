@@ -29,8 +29,8 @@ export default function AdminPage() {
       // 2. Fetch all posts (including unpublished) ordered by date desc
       const { data, error } = await supabase
         .from("posts")
-        .select("id, slug, title_en, title_vi, category, date_iso, published")
-        .order("date_iso", { ascending: false });
+        .select("id, slug, title_en, title_vi, category, date_publish, published")
+        .order("date_publish", { ascending: false });
 
       if (!error) setPosts(data || []);
       setLoading(false);
@@ -213,7 +213,7 @@ export default function AdminPage() {
                 {/* Date */}
                 <div className="col-span-2">
                   <span className="text-xs font-mono text-[#AC9E85] dark:text-[#8B8B87]">
-                    {post.date_iso || "—"}
+                    {post.date_publish || "—"}
                   </span>
                 </div>
 

@@ -16,7 +16,7 @@ const CATEGORY_EN_MAP = {
   "Khoa học": "Science",
 };
 
-// Format date_iso (e.g. "2026-03-16") to localized string
+// Format date_publish (e.g. "2026-03-16") to localized string
 // VI → "16 tháng 3, 2026" | EN → "March 16, 2026"
 function formatDate(dateISO, language) {
   if (!dateISO) return "";

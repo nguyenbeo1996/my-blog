@@ -14,7 +14,7 @@ const CATEGORY_EN_MAP = {
   "Khoa học": "Science",
 };
 
-// Format date_iso to localized string
+// Format date_publish to localized string
 function formatDate(dateISO, language) {
   if (!dateISO) return "";
   const date = new Date(dateISO + "T00:00:00");
@@ -92,7 +92,7 @@ export default function BlogPostPage({ params }) {
         const currentRow = rows[0];
         setPost(transformPost(currentRow, language));
 
-        // 2. Fetch the previous post (older, date_iso < current)
+        // 2. Fetch the previous post (older, date_publish < current)
         const { data: prevRows } = await supabase
           .from("posts")
           .select("slug, title_en, title_vi, date_publish")
@@ -110,7 +110,7 @@ export default function BlogPostPage({ params }) {
             : null
         );
 
-        // 3. Fetch the next post (newer, date_iso > current)
+        // 3. Fetch the next post (newer, date_publish > current)
         const { data: nextRows } = await supabase
           .from("posts")
           .select("slug, title_en, title_vi, date_publish")

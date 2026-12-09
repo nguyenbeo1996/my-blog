@@ -16,7 +16,11 @@ export default function PostForm({ initialData = null, isEdit = false }) {
   const [titleVi, setTitleVi] = useState("");
   const [slug, setSlug] = useState("");
   const [category, setCategory] = useState("Cuộc sống");
-  const [dateIso, setDateIso] = useState(new Date().toISOString().split("T")[0]);
+  const [datePublish, setDatePublish] = useState(
+    isEdit
+      ? initialData?.date_publish ?? ""
+      : new Date().toISOString().split("T")[0]
+  );
   const [published, setPublished] = useState(false);
   
   const [excerptEn, setExcerptEn] = useState("");
@@ -32,7 +36,7 @@ export default function PostForm({ initialData = null, isEdit = false }) {
       setTitleVi(initialData.title_vi || "");
       setSlug(initialData.slug || "");
       setCategory(initialData.category || "Cuộc sống");
-      setDateIso(initialData.date_iso || new Date().toISOString().split("T")[0]);
+      setDatePublish(initialData.date_publish ?? "");
       setPublished(initialData.published || false);
       setExcerptEn(initialData.excerpt_en || "");
       setExcerptVi(initialData.excerpt_vi || "");
@@ -78,7 +82,7 @@ export default function PostForm({ initialData = null, isEdit = false }) {
       title_vi: titleVi,
       slug,
       category,
-      date_publish: dateIso,
+      date_publish: datePublish,
       date_update: today,
       published,
       excerpt_en: excerptEn,
@@ -147,7 +151,7 @@ export default function PostForm({ initialData = null, isEdit = false }) {
           </div>
           <div>
             <label className="block text-xs font-semibold text-[#6B5B4C] dark:text-[#A0A0A0] mb-1">Date*</label>
-            <input required type="date" value={dateIso} onChange={(e) => setDateIso(e.target.value)} className="w-full px-3 py-2 border border-[#DCD5C6] dark:border-[#40403F] rounded bg-white dark:bg-[#2C2C2A] focus:outline-none focus:border-[#824D3B] text-sm text-[#2C2C2C] dark:text-[#E2E2E2]" />
+            <input required type="date" value={datePublish} onChange={(e) => setDatePublish(e.target.value)} className="w-full px-3 py-2 border border-[#DCD5C6] dark:border-[#40403F] rounded bg-white dark:bg-[#2C2C2A] focus:outline-none focus:border-[#824D3B] text-sm text-[#2C2C2C] dark:text-[#E2E2E2]" />
           </div>
         </div>
       </div>
