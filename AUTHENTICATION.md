@@ -17,7 +17,7 @@ Keep values in the git-ignored `.env.local`; never use a `NEXT_PUBLIC_` prefix.
 | `AUTH_MICROSOFT_ENTRA_ID_ID` | Yes | Entra application (client) ID |
 | `AUTH_MICROSOFT_ENTRA_ID_SECRET` | Yes | Entra client-secret value |
 | `AUTH_ADMIN_SUBJECT` | For Admin access | Exact OIDC `sub` for the one permitted Microsoft account; unset or empty means access is denied |
-| `AUTH_URL` | Optional locally | Set to `http://localhost:3000` if explicit local URL inference is needed |
+| `AUTH_URL` | Required for production Admin writes | Public HTTPS base URL for this environment; optional on localhost |
 
 Register this Web redirect URI exactly:
 
@@ -33,6 +33,16 @@ Auth.js uses encrypted JWT sessions and its default HTTP-only, SameSite=Lax
 cookie settings. Secure cookies are enabled in production and disabled for
 plain-HTTP localhost development. The Next.js proxy protects Admin page
 navigation, and each Admin API performs its own server-side authorization.
+Admin POST, PATCH and DELETE requests also require an `Origin` that exactly
+matches the origin of `AUTH_URL`; POST and PATCH require
+`Content-Type: application/json`. In production, a missing, invalid or
+non-HTTPS `AUTH_URL` disables Admin writes with a 503 response. Configure it
+separately for the staging and production hostnames before deploying this
+change. A request through a different hostname will be rejected, even if it
+reaches the same deployment. In local development, when `AUTH_URL` is unset,
+the request origin is accepted only for localhost, `127.0.0.1` or `::1`.
+Requests without an `Origin` are rejected. The checks do not trust forwarded
+host headers; configure the public URL even when a reverse proxy is used.
 The legacy Supabase migration script and unused client helpers remain separate
 from the application runtime. Staging configuration must use its own
 environment-specific secrets and redirect URI.

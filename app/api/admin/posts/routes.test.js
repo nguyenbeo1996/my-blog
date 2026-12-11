@@ -42,12 +42,15 @@ const validPost = {
 function request(method, body) {
   return new Request("http://localhost/api/admin/posts", {
     method,
-    headers: body === undefined
-      ? undefined
-      : { "Content-Type": "application/json" },
+    headers: {
+      ...(method !== "GET" ? { Origin: "http://localhost" } : {}),
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
+
+const localEnv = { NODE_ENV: "test" };
 
 const itemContext = (id = "9223372036854775807") => ({
   params: Promise.resolve({ id }),
@@ -86,6 +89,7 @@ test("every collection and item handler returns 401 before repository access", a
     });
     assert.equal(response.headers.get("cache-control"), "private, no-store, max-age=0");
   }
+  assert.equal((await collection.POST(writeRequest("POST"))).status, 401);
   assert.equal(repositoryCalls, 0);
 });
 
@@ -108,12 +112,14 @@ test("every collection and item handler returns 403 for authenticated non-admins
     assert.equal(response.status, 403);
     assert.deepEqual(await response.json(), { error: "Forbidden." });
   }
+  assert.equal((await collection.POST(writeRequest("POST"))).status, 403);
 });
 
 test("collection GET and POST return repository results with safe status codes", async () => {
   const calls = [];
   const handlers = createAdminPostsCollectionHandlers({
     requireAdminFn: async () => ({}),
+    env: localEnv,
     listPosts: async () => [{ id: "9223372036854775807" }],
     createPost: async (post) => {
       calls.push(post);
@@ -137,12 +143,17 @@ test("collection POST rejects malformed JSON and invalid slugs before writing", 
   let writes = 0;
   const handlers = createAdminPostsCollectionHandlers({
     requireAdminFn: async () => ({}),
+    env: localEnv,
     createPost: async () => { writes += 1; return { id: "5" }; },
   });
 
   const malformedResponse = await handlers.POST(new Request(
     "http://localhost/api/admin/posts",
-    { method: "POST", body: "{" }
+    {
+      method: "POST",
+      headers: { Origin: "http://localhost", "Content-Type": "application/json" },
+      body: "{",
+    }
   ));
   assert.equal(malformedResponse.status, 400);
 
@@ -157,6 +168,7 @@ test("item handlers validate IDs and slugs and preserve not-found responses", as
   let repositoryCalls = 0;
   const handlers = createAdminPostItemHandlers({
     requireAdminFn: async () => ({}),
+    env: localEnv,
     getPost: async () => { repositoryCalls += 1; return null; },
     updatePost: async () => { repositoryCalls += 1; return null; },
     deletePost: async () => { repositoryCalls += 1; return null; },
@@ -193,6 +205,7 @@ test("item handlers update and delete by validated string ID", async () => {
   const calls = [];
   const handlers = createAdminPostItemHandlers({
     requireAdminFn: async () => ({}),
+    env: localEnv,
     getPost: async (id) => ({ id }),
     updatePost: async (id, post) => {
       calls.push({ operation: "update", id, post });
@@ -226,6 +239,156 @@ test("item handlers update and delete by validated string ID", async () => {
     },
     { operation: "delete", id: "9223372036854775807" },
   ]);
+});
+
+function writeRequest(method, { origin, contentType = "application/json", url = "https://internal.example.test/api/admin/posts", body = validPost } = {}) {
+  const headers = {};
+  if (origin !== undefined) headers.Origin = origin;
+  if (contentType !== undefined) headers["Content-Type"] = contentType;
+  return new Request(url, {
+    method,
+    headers,
+    body: method === "DELETE" ? undefined : JSON.stringify(body),
+  });
+}
+
+test("Admin writes reject missing, malformed and cross-origin requests before repository access", async () => {
+  let writes = 0;
+  const common = {
+    requireAdminFn: async () => ({}),
+    env: { NODE_ENV: "production", AUTH_URL: "https://admin.example.test" },
+  };
+  const collection = createAdminPostsCollectionHandlers({
+    ...common,
+    createPost: async () => { writes += 1; return { id: "4" }; },
+  });
+  const item = createAdminPostItemHandlers({
+    ...common,
+    updatePost: async () => { writes += 1; return { id: "4" }; },
+    deletePost: async () => { writes += 1; return { id: "4" }; },
+  });
+  const handlers = [
+    ["POST", (req) => collection.POST(req)],
+    ["PATCH", (req) => item.PATCH(req, itemContext("4"))],
+    ["DELETE", (req) => item.DELETE(req, itemContext("4"))],
+  ];
+
+  for (const [method, invoke] of handlers) {
+    for (const origin of [
+      undefined,
+      "null",
+      "https://sibling.example.test",
+      "https://admin.example.test.attacker.test",
+      "http://admin.example.test",
+      "https://admin.example.test:444",
+      "https://admin.example.test/path",
+      "https://admin.example.test, https://sibling.example.test",
+    ]) {
+      const response = await invoke(writeRequest(method, { origin }));
+      assert.equal(response.status, 403, `${method} ${origin}`);
+      assert.equal(response.headers.get("X-Admin-Error"), "INVALID_ORIGIN");
+    }
+  }
+  assert.equal(writes, 0);
+});
+
+test("production Admin writes fail closed without a valid trusted HTTPS origin", async () => {
+  let writes = 0;
+  const logs = [];
+  for (const authUrl of [
+    undefined,
+    "",
+    "not-a-url",
+    "http://admin.example.test",
+    "file:///tmp/site",
+    "https://user:password@admin.example.test",
+  ]) {
+    const common = {
+      requireAdminFn: async () => ({}),
+      env: { NODE_ENV: "production", AUTH_URL: authUrl },
+      logger: { error: (...args) => logs.push(args) },
+    };
+    const collection = createAdminPostsCollectionHandlers({
+      ...common,
+      createPost: async () => { writes += 1; return { id: "4" }; },
+    });
+    const item = createAdminPostItemHandlers({
+      ...common,
+      updatePost: async () => { writes += 1; return { id: "4" }; },
+      deletePost: async () => { writes += 1; return { id: "4" }; },
+    });
+    const origin = "https://admin.example.test";
+    assert.equal((await collection.POST(writeRequest("POST", { origin }))).status, 503);
+    assert.equal((await item.PATCH(writeRequest("PATCH", { origin }), itemContext("4"))).status, 503);
+    assert.equal((await item.DELETE(writeRequest("DELETE", { origin }), itemContext("4"))).status, 503);
+  }
+  assert.equal(writes, 0);
+  assert.equal(logs.length, 18);
+  assert.equal(JSON.stringify(logs).includes("password"), false);
+});
+
+test("same-origin Admin writes work behind a proxy and POST/PATCH require JSON", async () => {
+  let writes = 0;
+  const common = {
+    requireAdminFn: async () => ({}),
+    env: { NODE_ENV: "production", AUTH_URL: "https://admin.example.test/api/auth" },
+  };
+  const collection = createAdminPostsCollectionHandlers({
+    ...common,
+    createPost: async () => { writes += 1; return { id: "4" }; },
+  });
+  const item = createAdminPostItemHandlers({
+    ...common,
+    updatePost: async () => { writes += 1; return { id: "4" }; },
+    deletePost: async () => { writes += 1; return { id: "4" }; },
+  });
+  const origin = "https://admin.example.test";
+  for (const contentType of ["text/plain", "application/jsonp", "", "application/json, text/plain"]) {
+    assert.equal((await collection.POST(writeRequest("POST", { origin, contentType }))).status, 415);
+    assert.equal((await item.PATCH(writeRequest("PATCH", { origin, contentType }), itemContext("4"))).status, 415);
+  }
+  for (const method of ["POST", "PATCH"]) {
+    const req = writeRequest(method, { origin });
+    req.headers.delete("Content-Type");
+    const response = method === "POST"
+      ? await collection.POST(req)
+      : await item.PATCH(req, itemContext("4"));
+    assert.equal(response.status, 415);
+  }
+  assert.equal(writes, 0);
+
+  const forwardedRequest = writeRequest("POST", {
+    origin, contentType: "Application/JSON; charset=UTF-8",
+  });
+  forwardedRequest.headers.set("X-Forwarded-Host", "attacker.example.test");
+  assert.equal((await collection.POST(forwardedRequest)).status, 201);
+  assert.equal((await item.PATCH(writeRequest("PATCH", { origin }), itemContext("4"))).status, 200);
+  const deleteRequest = writeRequest("DELETE", { origin });
+  deleteRequest.headers.delete("Content-Type");
+  assert.equal((await item.DELETE(deleteRequest, itemContext("4"))).status, 204);
+  assert.equal(writes, 3);
+});
+
+test("development fallback accepts only exact localhost origins and does not affect reads", async () => {
+  let writes = 0;
+  const handlers = createAdminPostsCollectionHandlers({
+    requireAdminFn: async () => ({}),
+    env: localEnv,
+    logger: { error() {} },
+    listPosts: async () => [],
+    createPost: async () => { writes += 1; return { id: "4" }; },
+  });
+  assert.equal((await handlers.GET()).status, 200);
+  for (const origin of ["http://localhost:3000", "http://127.0.0.1:3000", "http://[::1]:3000"]) {
+    assert.equal((await handlers.POST(writeRequest("POST", {
+      origin,
+      url: `${origin}/api/admin/posts`,
+    }))).status, 201);
+  }
+  assert.equal((await handlers.POST(writeRequest("POST", {
+    origin: "https://internal.example.test",
+  }))).status, 503);
+  assert.equal(writes, 3);
 });
 
 test("repository failures return generic responses and safe diagnostics", async () => {

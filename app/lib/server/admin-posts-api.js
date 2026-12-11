@@ -21,8 +21,11 @@ const responseHeaders = {
   "X-Content-Type-Options": "nosniff",
 };
 
-function jsonResponse(body, status = 200) {
-  return Response.json(body, { status, headers: responseHeaders });
+function jsonResponse(body, status = 200, headers = {}) {
+  return Response.json(body, {
+    status,
+    headers: { ...responseHeaders, ...headers },
+  });
 }
 
 async function authorizationResponse(requireAdminFn) {
@@ -38,6 +41,68 @@ async function authorizationResponse(requireAdminFn) {
     }
     throw error;
   }
+}
+
+function getAdminWriteOrigin(request, env) {
+  if (env.AUTH_URL !== undefined && typeof env.AUTH_URL !== "string") {
+    return null;
+  }
+
+  const configuredUrl = env.AUTH_URL?.trim();
+  if (configuredUrl) {
+    try {
+      const url = new URL(configuredUrl);
+      if (
+        url.username ||
+        url.password ||
+        !["http:", "https:"].includes(url.protocol) ||
+        (env.NODE_ENV === "production" && url.protocol !== "https:")
+      ) {
+        return null;
+      }
+      return url.origin;
+    } catch {
+      return null;
+    }
+  }
+
+  if (env.NODE_ENV === "production") {
+    return null;
+  }
+
+  const url = new URL(request.url);
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
+  ) {
+    return null;
+  }
+  return url.origin;
+}
+
+function validateAdminWriteRequest(request, env, logger, needsJson = false) {
+  const allowedOrigin = getAdminWriteOrigin(request, env);
+  if (!allowedOrigin) {
+    logger.error("[api/admin/posts] Admin write origin is not configured.");
+    return jsonResponse({ error: "Admin write origin is not configured." }, 503);
+  }
+
+  if (request.headers.get("origin") !== allowedOrigin) {
+    return jsonResponse(
+      { error: "Invalid request origin." },
+      403,
+      { "X-Admin-Error": "INVALID_ORIGIN" }
+    );
+  }
+
+  if (
+    needsJson &&
+    request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !==
+      "application/json"
+  ) {
+    return jsonResponse({ error: "Content-Type must be application/json." }, 415);
+  }
+  return null;
 }
 
 async function readPostBody(request) {
@@ -80,6 +145,7 @@ export function createAdminPostsCollectionHandlers({
   listPosts = listAdminPosts,
   createPost = createAdminPost,
   logger = console,
+  env = process.env,
 } = {}) {
   return Object.freeze({
     async GET() {
@@ -99,6 +165,11 @@ export function createAdminPostsCollectionHandlers({
       const denied = await authorizationResponse(requireAdminFn);
       if (denied) {
         return denied;
+      }
+
+      const invalidRequest = validateAdminWriteRequest(request, env, logger, true);
+      if (invalidRequest) {
+        return invalidRequest;
       }
 
       const post = await readPostBody(request);
@@ -128,6 +199,7 @@ export function createAdminPostItemHandlers({
   updatePost = updateAdminPost,
   deletePost = deleteAdminPost,
   logger = console,
+  env = process.env,
 } = {}) {
   return Object.freeze({
     async GET(_request, context) {
@@ -161,6 +233,11 @@ export function createAdminPostItemHandlers({
         return denied;
       }
 
+      const invalidRequest = validateAdminWriteRequest(request, env, logger, true);
+      if (invalidRequest) {
+        return invalidRequest;
+      }
+
       const id = await resolveId(context);
       if (!isValidPostId(id)) {
         return jsonResponse({ error: "Invalid post id." }, 400);
@@ -188,10 +265,15 @@ export function createAdminPostItemHandlers({
       }
     },
 
-    async DELETE(_request, context) {
+    async DELETE(request, context) {
       const denied = await authorizationResponse(requireAdminFn);
       if (denied) {
         return denied;
+      }
+
+      const invalidRequest = validateAdminWriteRequest(request, env, logger);
+      if (invalidRequest) {
+        return invalidRequest;
       }
 
       const id = await resolveId(context);

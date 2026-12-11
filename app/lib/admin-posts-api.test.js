@@ -86,6 +86,19 @@ test("Admin API maps unauthorized, forbidden and service failures safely", async
   }
 });
 
+test("Admin API reports origin and server configuration failures distinctly", async () => {
+  for (const [response, code] of [
+    [new Response(null, { status: 403, headers: { "X-Admin-Error": "INVALID_ORIGIN" } }), "INVALID_ORIGIN"],
+    [new Response(null, { status: 415 }), "INVALID_REQUEST"],
+    [new Response(null, { status: 503 }), "SERVICE_UNAVAILABLE"],
+  ]) {
+    await assert.rejects(
+      adminPostsApi.delete("8", { fetchImpl: async () => response }),
+      (error) => error.code === code
+    );
+  }
+});
+
 test("Admin API reports network and malformed-success responses without raw errors", async () => {
   await assert.rejects(
     adminPostsApi.list({

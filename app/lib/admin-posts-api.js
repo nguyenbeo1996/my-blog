@@ -1,10 +1,12 @@
 const ERROR_MESSAGES = Object.freeze({
   UNAUTHENTICATED: "Your session has expired. Sign in again to continue.",
   FORBIDDEN: "This Microsoft account is not authorized to manage posts.",
+  INVALID_ORIGIN: "This Admin address is not authorized for changes. Use the configured Admin address.",
   NOT_FOUND: "The requested post could not be found.",
   INVALID_REQUEST: "The post data is invalid. Review the fields and try again.",
   NETWORK_ERROR: "The Admin service could not be reached. Try again.",
   INVALID_RESPONSE: "The Admin service returned an unexpected response.",
+  SERVICE_UNAVAILABLE: "The Admin service is unavailable. Check the server configuration and try again.",
   REQUEST_FAILED: "The Admin request failed. Try again.",
 });
 
@@ -45,13 +47,19 @@ export async function requestAdminApi(
     throw new AdminPostsApiError("UNAUTHENTICATED", response.status);
   }
   if (response.status === 403) {
-    throw new AdminPostsApiError("FORBIDDEN", response.status);
+    const code = response.headers.get("X-Admin-Error") === "INVALID_ORIGIN"
+      ? "INVALID_ORIGIN"
+      : "FORBIDDEN";
+    throw new AdminPostsApiError(code, response.status);
   }
   if (response.status === 404) {
     throw new AdminPostsApiError("NOT_FOUND", response.status);
   }
-  if (response.status === 400) {
+  if (response.status === 400 || response.status === 415) {
     throw new AdminPostsApiError("INVALID_REQUEST", response.status);
+  }
+  if (response.status === 503) {
+    throw new AdminPostsApiError("SERVICE_UNAVAILABLE", response.status);
   }
   if (!response.ok) {
     throw new AdminPostsApiError("REQUEST_FAILED", response.status);
