@@ -219,9 +219,94 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* ── Posts Table ── */}
+        {/* ── Posts ── */}
         {!loading && !pageError && (
-          <div className="border border-[#E5E3DB] dark:border-[#2C2C2A] rounded overflow-hidden">
+          <div className="space-y-4 lg:hidden">
+            {posts.length === 0 && (
+              <div className="py-12 text-center text-sm text-[#AC9E85] dark:text-[#8B8B87]">
+                No posts yet.
+              </div>
+            )}
+
+            {posts.map((post) => (
+              <article
+                key={post.id}
+                className="min-w-0 rounded border border-[#E5E3DB] dark:border-[#2C2C2A] bg-white dark:bg-[#1A1A19] p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="break-words text-sm font-medium text-[#2C2C2C] dark:text-[#F3F4F6]">
+                      {post.title_en || "—"}
+                    </h2>
+                    {post.title_vi && (
+                      <p className="mt-0.5 break-words text-xs text-[#AC9E85] dark:text-[#8B8B87]">
+                        {post.title_vi}
+                      </p>
+                    )}
+                  </div>
+                  <span
+                    className={`shrink-0 rounded px-2 py-1 text-xs font-semibold ${
+                      post.published
+                        ? "bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-300"
+                        : "bg-[#F3EFDF] text-[#6B5B4C] dark:bg-[#222220] dark:text-[#A0A0A0]"
+                    }`}
+                  >
+                    {post.published ? "Published" : "Draft"}
+                  </span>
+                </div>
+
+                <dl className="mt-4 grid grid-cols-1 gap-3 min-[360px]:grid-cols-2">
+                  <div className="min-w-0">
+                    <dt className="text-xs font-semibold text-[#6B5B4C] dark:text-[#A0A0A0]">
+                      Category
+                    </dt>
+                    <dd className="mt-1 break-words text-xs text-[#824D3B] dark:text-[#D4A373]">
+                      {post.category || "—"}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-semibold text-[#6B5B4C] dark:text-[#A0A0A0]">
+                      Publication date
+                    </dt>
+                    <dd className="mt-1 whitespace-nowrap text-xs font-mono text-[#AC9E85] dark:text-[#8B8B87]">
+                      {post.date_publish || "—"}
+                    </dd>
+                  </div>
+                </dl>
+
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <Link
+                    href={`/admin/edit/${post.id}`}
+                    className="flex min-h-11 items-center justify-center rounded border border-[#DCD5C6] px-3 py-2 text-xs font-medium text-[#6B5B4C] transition-colors hover:border-[#824D3B] hover:text-[#824D3B] dark:border-[#40403F] dark:text-[#A0A0A0] dark:hover:text-[#D4A373]"
+                  >
+                    Edit
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => handleTogglePublished(post)}
+                    disabled={updatingId === post.id || deletingId === post.id}
+                    className="min-h-11 rounded border border-[#DCD5C6] px-3 py-2 text-xs font-medium text-[#6B5B4C] transition-colors hover:border-[#824D3B] hover:text-[#824D3B] disabled:cursor-not-allowed disabled:opacity-50 dark:border-[#40403F] dark:text-[#A0A0A0] dark:hover:text-[#D4A373]"
+                  >
+                    {updatingId === post.id
+                      ? "Updating..."
+                      : post.published ? "Unpublish" : "Publish"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(post)}
+                    disabled={deletingId === post.id || updatingId === post.id}
+                    className="col-span-2 min-h-11 rounded border border-red-200 px-3 py-2 text-xs font-medium text-red-500 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950/20"
+                  >
+                    {deletingId === post.id ? "Deleting..." : "Delete"}
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+
+        {!loading && !pageError && (
+          <div className="hidden border border-[#E5E3DB] dark:border-[#2C2C2A] rounded overflow-hidden lg:block">
             {/* Table header */}
             <div className="grid grid-cols-12 gap-2 px-4 py-3 bg-[#F3EFDF] dark:bg-[#1C1C1B] border-b border-[#E5E3DB] dark:border-[#2C2C2A]">
               <div className="col-span-5 text-xs font-semibold text-[#6B5B4C] dark:text-[#A0A0A0] uppercase tracking-wide">
