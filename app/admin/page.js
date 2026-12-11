@@ -1,88 +1,122 @@
 "use client";
 
-// Admin Dashboard — protected by middleware.js (no need to re-check auth here).
-// Shows: logged-in user email, all posts table, logout, add new post (placeholder).
-
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { supabase } from "../lib/supabase";
+import { getSession, signOut } from "next-auth/react";
+import {
+  AdminPostsApiError,
+  adminPostsApi,
+} from "../lib/admin-posts-api.js";
 
 export default function AdminPage() {
-  const router = useRouter();
-
-  // --- State ---
   const [user, setUser] = useState(null);
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [deletingSlug, setDeletingSlug] = useState(null); // track which post is being deleted
+  const [pageError, setPageError] = useState(null);
+  const [pageErrorNeedsSignIn, setPageErrorNeedsSignIn] = useState(false);
+  const [actionError, setActionError] = useState(null);
+  const [sessionWarning, setSessionWarning] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+  const [updatingId, setUpdatingId] = useState(null);
 
-  // Fetch logged-in user and all posts on mount
   useEffect(() => {
-    async function init() {
-      // 1. Get the current user session
-      const {
-        data: { user: currentUser },
-      } = await supabase.auth.getUser();
-      setUser(currentUser);
+    const controller = new AbortController();
 
-      // 2. Fetch all posts (including unpublished) ordered by date desc
-      const { data, error } = await supabase
-        .from("posts")
-        .select("id, slug, title_en, title_vi, category, date_publish, published")
-        .order("date_publish", { ascending: false });
+    async function loadAdminData() {
+      try {
+        const data = await adminPostsApi.list({ signal: controller.signal });
+        if (!Array.isArray(data)) {
+          throw new AdminPostsApiError("INVALID_RESPONSE");
+        }
+        if (!controller.signal.aborted) {
+          setPosts(data);
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          const safeError = error instanceof AdminPostsApiError
+            ? error
+            : new AdminPostsApiError("REQUEST_FAILED");
+          setPageError(safeError);
+          setPageErrorNeedsSignIn(
+            safeError.code === "UNAUTHENTICATED" ||
+            safeError.code === "FORBIDDEN"
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setLoading(false);
+        }
+      }
 
-      if (!error) setPosts(data || []);
-      setLoading(false);
+      if (!controller.signal.aborted) {
+        try {
+          const session = await getSession();
+          if (!controller.signal.aborted) {
+            setUser(session?.user ?? null);
+          }
+        } catch {
+          if (!controller.signal.aborted) {
+            setSessionWarning("Signed-in account details are unavailable.");
+          }
+        }
+      }
     }
 
-    init();
+    loadAdminData();
+    return () => controller.abort();
   }, []);
 
-  // --- Logout ---
   async function handleLogout() {
-    await supabase.auth.signOut();
-    router.push("/login");
-    router.refresh();
+    setActionError(null);
+    try {
+      await signOut({ redirectTo: "/login" });
+    } catch {
+      setActionError("Sign out could not be completed. Please try again.");
+    }
   }
 
-  // --- Delete post with confirm dialog ---
   async function handleDelete(post) {
     const confirmed = window.confirm(
       `Delete "${post.title_en}"?\n\nThis action cannot be undone.`
     );
     if (!confirmed) return;
 
-    setDeletingSlug(post.slug);
-
-    const { error } = await supabase
-      .from("posts")
-      .delete()
-      .eq("id", post.id);
-
-    if (error) {
-      alert("Failed to delete: " + error.message);
-    } else {
-      // Remove deleted post from local state without re-fetching
-      setPosts((prev) => prev.filter((p) => p.id !== post.id));
+    setActionError(null);
+    setDeletingId(post.id);
+    try {
+      await adminPostsApi.delete(post.id);
+      setPosts((current) => current.filter((item) => item.id !== post.id));
+    } catch (error) {
+      setActionError(
+        error instanceof AdminPostsApiError
+          ? error.message
+          : "The post could not be deleted. Please try again."
+      );
+    } finally {
+      setDeletingId(null);
     }
-
-    setDeletingSlug(null);
   }
 
-  // --- Toggle published status ---
   async function handleTogglePublished(post) {
-    const { error } = await supabase
-      .from("posts")
-      .update({ published: !post.published })
-      .eq("id", post.id);
-
-    if (!error) {
+    setActionError(null);
+    setUpdatingId(post.id);
+    try {
+      await adminPostsApi.update(post.id, { published: !post.published });
       setPosts((prev) =>
-        prev.map((p) =>
-          p.id === post.id ? { ...p, published: !p.published } : p
+        prev.map((item) =>
+          item.id === post.id
+            ? { ...item, published: !item.published }
+            : item
         )
       );
+    } catch (error) {
+      setActionError(
+        error instanceof AdminPostsApiError
+          ? error.message
+          : "The publication status could not be changed. Please try again."
+      );
+    } finally {
+      setUpdatingId(null);
     }
   }
 
@@ -112,11 +146,12 @@ export default function AdminPage() {
           <div className="flex items-center gap-3">
             {user && (
               <span className="hidden sm:block text-xs text-[#AC9E85] dark:text-[#8B8B87] font-mono">
-                {user.email}
+                {user.email || "Administrator"}
               </span>
             )}
             <button
               onClick={handleLogout}
+              type="button"
               className="px-3 py-1.5 text-xs font-semibold border border-[#DCD5C6] dark:border-[#40403F] rounded text-[#6B5B4C] dark:text-[#A0A0A0] hover:border-[#824D3B] hover:text-[#824D3B] dark:hover:text-[#D4A373] transition-all"
             >
               Sign out
@@ -127,6 +162,34 @@ export default function AdminPage() {
 
       {/* ── Main Content ── */}
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
+        {sessionWarning && (
+          <p role="status" className="mb-4 text-xs text-[#AC9E85]">
+            {sessionWarning}
+          </p>
+        )}
+
+        {pageError && (
+          <div
+            role="alert"
+            className="mb-6 px-4 py-3 bg-red-50 border border-red-200 text-red-600 rounded text-sm"
+          >
+            <p>{pageError.message}</p>
+            {pageErrorNeedsSignIn && (
+              <Link href="/login" className="mt-2 inline-block underline">
+                Return to Microsoft sign in
+              </Link>
+            )}
+          </div>
+        )}
+
+        {actionError && (
+          <div
+            role="alert"
+            className="mb-6 px-4 py-3 bg-red-50 border border-red-200 text-red-600 rounded text-sm"
+          >
+            {actionError}
+          </div>
+        )}
 
         {/* Page heading + Add New Post button */}
         <div className="flex items-center justify-between mb-8">
@@ -139,12 +202,14 @@ export default function AdminPage() {
             </p>
           </div>
 
-          <Link
-            href="/admin/new"
-            className="px-4 py-2 text-xs font-semibold bg-[#824D3B] text-white rounded hover:bg-[#6B3E2F] transition-all"
-          >
-            + Add New Post
-          </Link>
+          {!pageError && (
+            <Link
+              href="/admin/new"
+              className="px-4 py-2 text-xs font-semibold bg-[#824D3B] text-white rounded hover:bg-[#6B3E2F] transition-all"
+            >
+              + Add New Post
+            </Link>
+          )}
         </div>
 
         {/* ── Loading ── */}
@@ -155,7 +220,7 @@ export default function AdminPage() {
         )}
 
         {/* ── Posts Table ── */}
-        {!loading && (
+        {!loading && !pageError && (
           <div className="border border-[#E5E3DB] dark:border-[#2C2C2A] rounded overflow-hidden">
             {/* Table header */}
             <div className="grid grid-cols-12 gap-2 px-4 py-3 bg-[#F3EFDF] dark:bg-[#1C1C1B] border-b border-[#E5E3DB] dark:border-[#2C2C2A]">
@@ -221,6 +286,7 @@ export default function AdminPage() {
                 <div className="col-span-1">
                   <button
                     onClick={() => handleTogglePublished(post)}
+                    disabled={updatingId === post.id || deletingId === post.id}
                     title={post.published ? "Click to unpublish" : "Click to publish"}
                     className={`w-8 h-4 rounded-full transition-colors duration-200 relative ${
                       post.published
@@ -249,10 +315,10 @@ export default function AdminPage() {
                   {/* Delete */}
                   <button
                     onClick={() => handleDelete(post)}
-                    disabled={deletingSlug === post.slug}
+                    disabled={deletingId === post.id || updatingId === post.id}
                     className="px-2.5 py-1 text-xs font-medium border border-red-200 dark:border-red-900 rounded text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/20 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {deletingSlug === post.slug ? "..." : "Delete"}
+                    {deletingId === post.id ? "..." : "Delete"}
                   </button>
                 </div>
               </div>

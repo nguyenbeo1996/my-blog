@@ -1,58 +1,52 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabase } from "../../lib/supabase";
 import Link from "next/link";
+import {
+  AdminPostsApiError,
+  adminPostsApi,
+} from "../../lib/admin-posts-api.js";
+
+function contentToText(content) {
+  try {
+    const parsedContent = JSON.parse(content || "[]");
+    return Array.isArray(parsedContent) ? parsedContent.join("\n\n") : "";
+  } catch {
+    return "";
+  }
+}
 
 export default function PostForm({ initialData = null, isEdit = false }) {
   const router = useRouter();
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [errorNeedsSignIn, setErrorNeedsSignIn] = useState(false);
 
   // Form states
-  const [titleEn, setTitleEn] = useState("");
-  const [titleVi, setTitleVi] = useState("");
-  const [slug, setSlug] = useState("");
-  const [category, setCategory] = useState("Cuộc sống");
+  const [titleEn, setTitleEn] = useState(initialData?.title_en || "");
+  const [titleVi, setTitleVi] = useState(initialData?.title_vi || "");
+  const [slug, setSlug] = useState(initialData?.slug || "");
+  const [category, setCategory] = useState(
+    initialData?.category || "Cuộc sống"
+  );
   const [datePublish, setDatePublish] = useState(
     isEdit
       ? initialData?.date_publish ?? ""
       : new Date().toISOString().split("T")[0]
   );
-  const [published, setPublished] = useState(false);
+  const [published, setPublished] = useState(initialData?.published || false);
   
-  const [excerptEn, setExcerptEn] = useState("");
-  const [excerptVi, setExcerptVi] = useState("");
+  const [excerptEn, setExcerptEn] = useState(initialData?.excerpt_en || "");
+  const [excerptVi, setExcerptVi] = useState(initialData?.excerpt_vi || "");
   
-  const [contentEn, setContentEn] = useState(""); // We will store as raw text
-  const [contentVi, setContentVi] = useState(""); // and split by newline before saving to DB
-
-  // Initialize data if editing
-  useEffect(() => {
-    if (initialData) {
-      setTitleEn(initialData.title_en || "");
-      setTitleVi(initialData.title_vi || "");
-      setSlug(initialData.slug || "");
-      setCategory(initialData.category || "Cuộc sống");
-      setDatePublish(initialData.date_publish ?? "");
-      setPublished(initialData.published || false);
-      setExcerptEn(initialData.excerpt_en || "");
-      setExcerptVi(initialData.excerpt_vi || "");
-
-      // DB content is stored as JSON array of strings: '["Para 1", "Para 2"]'
-      try {
-        const parsedEn = JSON.parse(initialData.content_en || "[]");
-        setContentEn(Array.isArray(parsedEn) ? parsedEn.join("\n\n") : "");
-      } catch { setContentEn(""); }
-
-      try {
-        const parsedVi = JSON.parse(initialData.content_vi || "[]");
-        setContentVi(Array.isArray(parsedVi) ? parsedVi.join("\n\n") : "");
-      } catch { setContentVi(""); }
-    }
-  }, [initialData]);
+  const [contentEn, setContentEn] = useState(
+    contentToText(initialData?.content_en)
+  );
+  const [contentVi, setContentVi] = useState(
+    contentToText(initialData?.content_vi)
+  );
 
   // Auto-generate slug from English title
   function handleTitleEnChange(e) {
@@ -71,6 +65,7 @@ export default function PostForm({ initialData = null, isEdit = false }) {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setErrorNeedsSignIn(false);
 
     // Convert raw text into JSON array of paragraphs (filtering empty lines)
     const contentEnArray = contentEn.split("\n").map(s => s.trim()).filter(Boolean);
@@ -91,35 +86,46 @@ export default function PostForm({ initialData = null, isEdit = false }) {
       content_vi: JSON.stringify(contentViArray),
     };
 
-    let res;
-    if (isEdit) {
-      res = await supabase
-        .from("posts")
-        .update(postData)
-        .eq("id", initialData.id);
-    } else {
-      res = await supabase
-        .from("posts")
-        .insert([postData]);
-    }
+    try {
+      if (isEdit) {
+        await adminPostsApi.update(initialData.id, postData);
+      } else {
+        await adminPostsApi.create(postData);
+      }
 
-    if (res.error) {
-      setError(res.error.message);
+      router.push("/admin");
+      router.refresh();
+    } catch (requestError) {
+      const safeError = requestError instanceof AdminPostsApiError
+        ? requestError
+        : null;
+      setError(
+        safeError
+          ? safeError.message
+          : "The post could not be saved. Please try again."
+      );
+      setErrorNeedsSignIn(
+        safeError?.code === "UNAUTHENTICATED" ||
+        safeError?.code === "FORBIDDEN"
+      );
       setLoading(false);
-      return;
     }
-
-    // Success! Navigate back to admin dashboard
-    router.push("/admin");
-    router.refresh();
   }
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 max-w-4xl bg-white dark:bg-[#1C1C1B] rounded border border-[#DCD5C6] dark:border-[#40403F] p-6 shadow-sm">
       
       {error && (
-        <div className="px-4 py-3 bg-red-50 border border-red-200 text-red-600 rounded text-sm">
-          Error: {error}
+        <div
+          role="alert"
+          className="px-4 py-3 bg-red-50 border border-red-200 text-red-600 rounded text-sm"
+        >
+          <p>{error}</p>
+          {errorNeedsSignIn && (
+            <Link href="/login" className="mt-2 inline-block underline">
+              Return to Microsoft sign in
+            </Link>
+          )}
         </div>
       )}
 

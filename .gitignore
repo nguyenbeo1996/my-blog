@@ -12,6 +12,11 @@
 
 # testing
 /coverage
+/.nyc_output/
+/playwright-report/
+/test-results/
+/playwright/.auth/
+/test_node.txt
 
 # next.js
 /.next/
@@ -19,10 +24,33 @@
 
 # production
 /build
+/dist/
 
 # misc
 .DS_Store
 *.pem
+*.key
+*.p8
+*.p12
+*.pfx
+
+# credentials and local settings
+.credentials*
+*.credentials
+*[Cc]redentials*.json
+[Cc]redentials*.ini
+[Cc]redentials*.txt
+[Cc]redentials*.yaml
+[Cc]redentials*.yml
+client_secret*.json
+*service-account*.json
+local.settings.json
+
+# migration manifests and their temporary files
+/manifest.json*
+[Mm]igration-manifests/
+*[Mm]igration*[Mm]anifest*
+*[Mm]anifest*[Mm]igration*
 
 # debug
 npm-debug.log*

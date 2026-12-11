@@ -7,7 +7,7 @@ import PostCard from "../components/PostCard";
 import SectionTitle from "../components/SectionTitle";
 import { LanguageContext } from "../context/LanguageContext";
 import { translations } from "../translations";
-import { supabase } from "../lib/supabase";
+import { fetchPublishedPosts } from "../lib/public-blog-api";
 
 // Map DB category (stored in Vietnamese) to English display name
 const CATEGORY_EN_MAP = {
@@ -29,7 +29,7 @@ function formatDate(dateISO, language) {
   }).format(date);
 }
 
-// Transform a raw Supabase DB row into a post object for the current language
+// Transform a public API post into a display object for the current language
 function transformPost(row, language) {
   const rawCategory = row.category || "";
   return {
@@ -59,24 +59,21 @@ export default function BlogListing() {
   const [showBackToTop, setShowBackToTop] = useState(false);
   const [sortBy, setSortBy] = useState("newest");
 
-  // Fetch all published posts from Supabase, re-run when language changes
+  // Fetch published posts from the public API when language changes
   // so title / excerpt / category are re-mapped in the new language
   useEffect(() => {
     async function fetchPosts() {
       setLoading(true);
       setError(null);
       try {
-        const { data, error: fetchError } = await supabase
-          .from("posts")
-          .select("*")
-          .eq("published", true)
-          .order("date_publish", { ascending: false });
-
-        if (fetchError) throw fetchError;
-
-        setAllPosts(data.map((row) => transformPost(row, language)));
-      } catch (err) {
-        setError(err.message);
+        const posts = await fetchPublishedPosts();
+        setAllPosts(posts.map((row) => transformPost(row, language)));
+      } catch {
+        setError(
+          language === "vi"
+            ? "Không thể tải bài viết."
+            : "Unable to load posts."
+        );
       } finally {
         setLoading(false);
       }

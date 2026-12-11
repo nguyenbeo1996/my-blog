@@ -5,7 +5,11 @@ import Link from "next/link";
 import Header from "../../../app/components/Header";
 import Footer from "../../../app/components/Footer";
 import { LanguageContext } from "../../../app/context/LanguageContext";
-import { supabase } from "../../../app/lib/supabase";
+import {
+  fetchPublishedPost,
+  fetchPublishedPosts,
+  getAdjacentPublishedPosts,
+} from "../../../app/lib/public-blog-api";
 
 // Map DB category (stored in Vietnamese) to English display name
 const CATEGORY_EN_MAP = {
@@ -34,7 +38,7 @@ function parseContent(jsonString) {
   }
 }
 
-// Transform a DB row to a displayable post object for the current language
+// Transform a public API post to a display object for the current language
 function transformPost(row, language) {
   const rawCategory = row.category || "";
   return {
@@ -61,12 +65,12 @@ export default function BlogPostPage({ params }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // Unwrap params (Next.js 15 – params is a Promise)
+  // Unwrap params (Next.js App Router params is a Promise)
   useEffect(() => {
     Promise.resolve(params).then((p) => setSlug(p.slug));
   }, [params]);
 
-  // Fetch post by slug + adjacent posts for prev/next navigation
+  // Fetch the published post and derive navigation from published results
   useEffect(() => {
     if (!slug) return;
 
@@ -74,61 +78,47 @@ export default function BlogPostPage({ params }) {
       setLoading(true);
       setError(null);
       try {
-        // 1. Fetch the current post by slug
-        const { data: rows, error: fetchError } = await supabase
-          .from("posts")
-          .select("*")
-          .eq("slug", slug)
-          .eq("published", true)
-          .limit(1);
-
-        if (fetchError) throw fetchError;
-        if (!rows || rows.length === 0) {
+        const currentPost = await fetchPublishedPost(slug);
+        if (!currentPost) {
           setPost(null);
-          setLoading(false);
+          setPrevPost(null);
+          setNextPost(null);
           return;
         }
 
-        const currentRow = rows[0];
-        setPost(transformPost(currentRow, language));
+        setPost(transformPost(currentPost, language));
 
-        // 2. Fetch the previous post (older, date_publish < current)
-        const { data: prevRows } = await supabase
-          .from("posts")
-          .select("slug, title_en, title_vi, date_publish")
-          .eq("published", true)
-          .lt("date_publish", currentRow.date_publish)
-          .order("date_publish", { ascending: false })
-          .limit(1);
-
+        const publishedPosts = await fetchPublishedPosts();
+        const adjacentPosts = getAdjacentPublishedPosts(
+          publishedPosts,
+          currentPost.date_publish
+        );
         setPrevPost(
-          prevRows && prevRows.length > 0
+          adjacentPosts.previous
             ? {
-                slug: prevRows[0].slug,
-                title: language === "vi" ? prevRows[0].title_vi : prevRows[0].title_en,
+                slug: adjacentPosts.previous.slug,
+                title: language === "vi"
+                  ? adjacentPosts.previous.title_vi
+                  : adjacentPosts.previous.title_en,
               }
             : null
         );
-
-        // 3. Fetch the next post (newer, date_publish > current)
-        const { data: nextRows } = await supabase
-          .from("posts")
-          .select("slug, title_en, title_vi, date_publish")
-          .eq("published", true)
-          .gt("date_publish", currentRow.date_publish)
-          .order("date_publish", { ascending: true })
-          .limit(1);
-
         setNextPost(
-          nextRows && nextRows.length > 0
+          adjacentPosts.next
             ? {
-                slug: nextRows[0].slug,
-                title: language === "vi" ? nextRows[0].title_vi : nextRows[0].title_en,
+                slug: adjacentPosts.next.slug,
+                title: language === "vi"
+                  ? adjacentPosts.next.title_vi
+                  : adjacentPosts.next.title_en,
               }
             : null
         );
-      } catch (err) {
-        setError(err.message);
+      } catch {
+        setError(
+          language === "vi"
+            ? "Không thể tải bài viết."
+            : "Unable to load post."
+        );
       } finally {
         setLoading(false);
       }

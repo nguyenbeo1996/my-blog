@@ -76,7 +76,7 @@ export default function Home() {
           <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
             <h3 className="font-serif text-2xl font-bold mb-4 text-[#2C2C2C] dark:text-[#F3F4F6]">{t.aboutTitle}</h3>
             <p className="text-base md:text-lg text-[#4A4A4A] dark:text-[#A0A09C] leading-relaxed italic">
-              "{t.aboutText}"
+              &quot;{t.aboutText}&quot;
             </p>
           </div>
         </section>

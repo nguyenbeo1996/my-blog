@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useContext } from "react";
+import { useState, useEffect, useContext, useSyncExternalStore } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -8,9 +8,28 @@ import iconImg from "../../public/images/icon.png";
 import { LanguageContext } from "../context/LanguageContext";
 import { translations } from "../translations";
 
+const THEME_CHANGE_EVENT = "my-blog:theme-change";
+
+function subscribeToTheme(onChange) {
+  window.addEventListener(THEME_CHANGE_EVENT, onChange);
+  return () => window.removeEventListener(THEME_CHANGE_EVENT, onChange);
+}
+
+function getThemeSnapshot() {
+  return document.documentElement.classList.contains("dark");
+}
+
+function getServerThemeSnapshot() {
+  return false;
+}
+
 export default function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const isDarkMode = useSyncExternalStore(
+    subscribeToTheme,
+    getThemeSnapshot,
+    getServerThemeSnapshot
+  );
   const pathname = usePathname();
   
   // Lấy Context Ngôn ngữ
@@ -18,25 +37,20 @@ export default function Header() {
   const t = translations[language].nav;
 
   useEffect(() => {
-    if (localStorage.theme === "dark") {
-      document.documentElement.classList.add("dark");
-      setIsDarkMode(true);
-    } else {
-      document.documentElement.classList.remove("dark");
-      setIsDarkMode(false);
-    }
+    const isDark = localStorage.theme === "dark";
+    document.documentElement.classList.toggle("dark", isDark);
+    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   }, []);
 
   const toggleDarkMode = () => {
-    if (document.documentElement.classList.contains("dark")) {
-      document.documentElement.classList.remove("dark");
+    const isDark = !document.documentElement.classList.contains("dark");
+    document.documentElement.classList.toggle("dark", isDark);
+    if (!isDark) {
       localStorage.theme = "light";
-      setIsDarkMode(false);
     } else {
-      document.documentElement.classList.add("dark");
       localStorage.theme = "dark";
-      setIsDarkMode(true);
     }
+    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   };
 
   const navItems = [
