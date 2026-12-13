@@ -1,14 +1,14 @@
 # MIGRATE-AZURE: My Blog | Kế hoạch cập nhật 09/12/2026
 
-> **Trạng thái:** Đang chuẩn bị migration, chưa tạo Azure SQL/App Service, chưa deploy. Tài liệu này thay thế các prompt cũ có giả định sai hoặc đã hoàn thành. Dùng với GitHub Copilot Agent trong VS Code, **mỗi lần một prompt**, xem kết quả rồi mới phê duyệt bước tiếp theo.
+> **Trạng thái:** Đang chuẩn bị migration, chưa tạo Azure SQL/Static Web Apps resource, chưa deploy. Tài liệu này thay thế các prompt cũ có giả định sai hoặc đã hoàn thành. Dùng với GitHub Copilot Agent trong VS Code, **mỗi lần một prompt**, xem kết quả rồi mới phê duyệt bước tiếp theo.
 
 ## 1. Mục tiêu và phạm vi
 
-Chuyển hoàn toàn website từ **Vercel + Supabase** sang **Azure App Service (Next.js 16) + Azure SQL Database + đăng nhập Microsoft personal account**. GitHub tiếp tục quản lý source code. Sau khi staging, đối chiếu dữ liệu, kiểm thử và cutover thành công mới ngừng Vercel/Supabase.
+Chuyển hoàn toàn website từ **Vercel + Supabase** sang **Azure Static Web Apps Free (hybrid Next.js 16) + Azure SQL Database + đăng nhập Microsoft personal account**. GitHub tiếp tục quản lý source code. Sau khi staging, đối chiếu dữ liệu, kiểm thử và cutover thành công mới ngừng Vercel/Supabase.
 
 | Thành phần | Hiện tại | Đích đến |
 |---|---|---|
-| Hosting | Vercel | Azure App Service Linux/Node, chọn SKU sau khi kiểm tra chi phí |
+| Hosting | Vercel | Azure Static Web Apps Free, dùng hybrid Next.js |
 | Blog database | Supabase PostgreSQL | Azure SQL, schema `blog` |
 | Health data | Supabase PostgreSQL | Azure SQL, schema `health` |
 | Family data | Supabase PostgreSQL | Azure SQL, schema `genealogy` |
@@ -152,11 +152,11 @@ Azure resources, deploy, commit, or push. Wait for approval before execution.
 
 ### Bước D: Azure staging, chỉ sau khi duyệt chi phí
 
-Kiểm tra chi phí, quota, region, SKU và chính sách tạm dừng thực tế; xin phê duyệt trước khi tạo resource group riêng (đề xuất `rg-my-blog`, `southeastasia`), Azure SQL staging và App Service staging. Không dùng resource group Synapse. Nhập bản sao dữ liệu, đối chiếu **4 / 2455 / 29 / 8** tại thời điểm snapshot; nếu nguồn đổi thì lấy baseline mới. Kiểm thử Unicode, ngày, ID, quan hệ family và child order. Chỉ bật API truy cập dữ liệu gia đình sau khi có kiểm soát quyền phù hợp.
+Kiểm tra chi phí, quota, region, SKU và chính sách tạm dừng thực tế; xin phê duyệt trước khi tạo resource group riêng (đề xuất `rg-my-blog`, `southeastasia`), Azure SQL staging và Static Web Apps staging. Không dùng resource group Synapse. Nhập bản sao dữ liệu, đối chiếu **4 / 2455 / 29 / 8** tại thời điểm snapshot; nếu nguồn đổi thì lấy baseline mới. Kiểm thử Unicode, ngày, ID, quan hệ family và child order. Chỉ bật API truy cập dữ liệu gia đình sau khi có kiểm soát quyền phù hợp.
 
 ### Bước E: Thay Supabase và auth trong code
 
-Thay truy vấn browser bằng server-side data layer + API parameterized queries; public chỉ đọc bài published. Admin CRUD phải kiểm tra session và allowlist **Microsoft personal account** ở server. Lựa chọn Auth.js hoặc App Service Authentication phải **xác nhận hỗ trợ personal Microsoft account** và test trên localhost/staging; không giả định work/school Entra-only config phù hợp. Không chỉ dựa vào email hoặc bảo vệ trang UI; kiểm tra định danh ổn định và quyền tại từng write endpoint.
+Thay truy vấn browser bằng server-side data layer + API parameterized queries; public chỉ đọc bài published. Admin CRUD phải kiểm tra session và allowlist **Microsoft personal account** ở server. Auth.js được dùng cho Microsoft personal-account OIDC; kiểm thử callback trên localhost/staging với đúng redirect URI. Azure Static Web Apps hỗ trợ hybrid Next.js, App Router, server-rendered pages và API routes, nhưng phải xác nhận các route này trong staging trước cutover. Không chỉ dựa vào email hoặc bảo vệ trang UI; kiểm tra định danh ổn định và quyền tại từng write endpoint.
 
 ### Bước F: Deploy staging → cutover → dọn dẹp
 

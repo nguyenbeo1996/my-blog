@@ -2,7 +2,10 @@
 -- The contained SQL users are provisioned separately with locally prompted
 -- passwords; no password or password placeholder belongs in this file.
 -- This script creates narrowly scoped roles and grants only.
--- Run against sql-myblog-18091996 / blog-staging only.
+-- Run against sql-myblog-18091996 / blog-staging as a database security
+-- administrator with complete visibility of database principals, role
+-- memberships, objects, schemas and permissions (including PUBLIC).
+-- Insufficient metadata visibility can cause security checks to miss grants.
 
 IF DB_NAME() <> N'blog-staging'
     OR CONVERT(nvarchar(256), SERVERPROPERTY('ServerName')) <> N'sql-myblog-18091996'
@@ -63,6 +66,20 @@ IF DATABASE_PRINCIPAL_ID(N'blog_public_reader_role') IS NOT NULL
 DECLARE @publicPrincipalId int = DATABASE_PRINCIPAL_ID(N'public');
 DECLARE @readerPrincipalId int = DATABASE_PRINCIPAL_ID(N'blog_public_reader');
 DECLARE @adminPrincipalId int = DATABASE_PRINCIPAL_ID(N'blog_admin_runtime');
+
+IF HAS_PERMS_BY_NAME(DB_NAME(), N'DATABASE', N'VIEW DEFINITION') IS NULL
+    OR HAS_PERMS_BY_NAME(DB_NAME(), N'DATABASE', N'VIEW DEFINITION') <> 1
+    THROW 51000, 'Complete database metadata visibility is required; grant VIEW DEFINITION or run as a principal with equivalent visibility.', 1;
+
+IF EXISTS (
+    SELECT 1
+    FROM sys.database_permissions AS permission_entry
+    WHERE permission_entry.grantee_principal_id = @publicPrincipalId
+      AND permission_entry.class = 4
+      AND permission_entry.permission_name = N'IMPERSONATE'
+      AND permission_entry.state IN ('G', 'W')
+)
+    THROW 51000, 'PUBLIC has an unexpected IMPERSONATE grant on a database principal.', 1;
 
 IF EXISTS (
     SELECT 1
