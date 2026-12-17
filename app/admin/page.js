@@ -162,6 +162,9 @@ export default function AdminPage() {
 
       {/* ── Main Content ── */}
       <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
+        <Link href="/admin/genealogy" className="mb-6 inline-block text-sm underline">
+          Family tree access
+        </Link>
         {sessionWarning && (
           <p role="status" className="mb-4 text-xs text-[#AC9E85]">
             {sessionWarning}

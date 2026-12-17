@@ -1,0 +1,80 @@
+.family-tree-scope .family-app, .family-tree-scope .family-app * { box-sizing: border-box; }
+.family-tree-scope .family-app button, .family-tree-scope .family-app input, .family-tree-scope .family-app select { font: inherit; }
+.family-tree-scope .family-app button { cursor: pointer; }
+.family-tree-scope .family-app { min-height: 100vh; display: flex; flex-direction: column; background: #f0f1f0; color: #24292c; font-family: Arial, sans-serif; font-size: 14px; }
+.family-tree-scope .app-header { height: 58px; flex: 0 0 58px; display: flex; align-items: center; gap: 14px; padding: 0 22px; background: #fff; border-bottom: 1px solid #e3e3e3; }
+.family-tree-scope .app-header strong { font-size: 16px; }
+.family-tree-scope .app-header > span:not(.header-view) { color: #5b6063; }
+.family-tree-scope .header-divider { height: 18px; width: 1px; background: #d7d9d9; }
+.family-tree-scope .header-view { color: #bb532e; font-weight: 600; margin-left: auto; height: 100%; display: flex; align-items: center; border-bottom: 2px solid #bb532e; }
+.family-tree-scope .family-body { display: flex; flex: 1; min-height: 0; min-width: 0; }
+.family-tree-scope .details-panel { flex: 0 0 310px; background: white; border-right: 1px solid #ddd; overflow: auto; }
+.family-tree-scope .profile-summary { display: flex; gap: 15px; padding: 23px 20px; align-items: center; }
+.family-tree-scope .profile-photo { width: 70px; height: 70px; border-radius: 50%; object-fit: cover; background: #e7ebea; }
+.family-tree-scope .eyebrow { color: #858b8e; font-size: 10px; letter-spacing: .1em; }
+.family-tree-scope .profile-summary h2 { font-size: 16px; margin: 6px 0; }
+.family-tree-scope .profile-summary p { color: #777e80; margin: 0; font-size: 12px; }
+.family-tree-scope .detail-section { border-top: 1px solid #e8e8e8; padding: 18px 20px; }
+.family-tree-scope .detail-section h3 { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; margin: 0 0 16px; color: #646d70; }
+.family-tree-scope .detail-section dl { margin: 0; }
+.family-tree-scope .detail-section dl div { display: flex; gap: 18px; padding: 5px 0; }
+.family-tree-scope .detail-section dt, .family-tree-scope .relative-group span { color: #81898b; font-size: 12px; }
+.family-tree-scope .detail-section dd { margin: 0; }
+.family-tree-scope .relative-group { margin: 0 0 14px; }
+.family-tree-scope .relative-group p { margin: 5px 0 0; line-height: 1.5; }
+.family-tree-scope .demo-note { margin: 20px; color: #808889; font-size: 11px; line-height: 1.5; }
+.family-tree-scope .access-request { margin: 0 20px 20px; font-size: 12px; }
+.family-tree-scope .access-request button { border: 1px solid #dcd5c6; border-radius: 4px; background: white; color: #824d3b; padding: 8px; }
+.family-tree-scope .access-request p { color: #5a5a5a; line-height: 1.4; }
+.family-tree-scope .access-contacts { display: flex; flex-wrap: wrap; gap: 6px; }
+.family-tree-scope .access-contacts a { color: #824d3b; text-decoration: none; background: #fff; border: 1px solid #dcd5c6; border-radius: 4px; padding: 7px; }
+.family-tree-scope .access-contacts a:hover, .family-tree-scope .access-contacts a:focus-visible { background: #824d3b; color: #fdfcf7; }
+.family-tree-scope .tree-main { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.family-tree-scope .tree-toolbar { min-height: 58px; padding: 10px 18px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; border-bottom: 1px solid #dfdfdf; background: #f7f7f6; }
+.family-tree-scope .people-count { color: #6a7375; white-space: nowrap; font-size: 12px; }
+.family-tree-scope .toolbar-controls { display: flex; flex: 1 1 320px; min-width: 0; max-width: 100%; justify-content: flex-end; flex-wrap: wrap; gap: 8px; align-items: center; }
+.family-tree-scope .generation-label { display: flex; align-items: center; gap: 6px; color: #5c6466; font-size: 12px; white-space: nowrap; }
+.family-tree-scope .generation-label select { border: 0; background: transparent; padding: 5px; color: #41494b; }
+.family-tree-scope .search-wrap { position: relative; flex: 0 1 205px; min-width: 0; max-width: 100%; }
+.family-tree-scope .search-wrap input { width: 100%; min-width: 0; border: 1px solid #d5d9d9; border-radius: 18px; background: white; padding: 8px 13px; font-size: 12px; outline-offset: 2px; }
+.family-tree-scope .search-results { position: absolute; z-index: 20; top: 38px; left: 0; right: 0; max-height: 220px; overflow: auto; background: white; border: 1px solid #d5d9d9; box-shadow: 0 3px 12px #0002; border-radius: 6px; }
+.family-tree-scope .search-results button { display: block; width: 100%; padding: 10px; border: 0; text-align: left; background: white; }
+.family-tree-scope .search-results button:hover, .family-tree-scope .search-results button:focus-visible { background: #eef4f5; }
+.family-tree-scope .search-results p { padding: 10px; margin: 0; color: #777; }
+.family-tree-scope .canvas { position: relative; flex: 1; height: 80vh; min-height: 550px; min-width: 0; background: #f5f5f5; }
+.family-tree-scope .canvas .react-flow { background: #f5f5f5; }
+.family-tree-scope .canvas-message { position: absolute; z-index: 5; top: 12px; left: 12px; background: white; padding: 9px 12px; border-radius: 4px; }
+.family-tree-scope .tree-error { color: #a32626; }
+.family-tree-scope .person-card { width: 170px; height: 72px; border: 1px solid #9dcbdc; border-radius: 5px; background: #b7dfec; padding: 8px; display: flex; align-items: center; gap: 8px; text-align: left; color: #21323a; box-shadow: 0 1px 3px #0002; }
+.family-tree-scope .person-card.tone-rose { background: #edc0d7; border-color: #dba6c1; }
+.family-tree-scope .person-card.tone-neutral { background: #e0e5e4; border-color: #c9d0ce; }
+.family-tree-scope .person-card.is-selected { outline: 3px solid #48a8c6; outline-offset: 1px; }
+.family-tree-scope .person-card img, .family-tree-scope .person-card .avatar-placeholder { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: #fff9; }
+.family-tree-scope .avatar-placeholder { display: grid; place-items: center; color: #a9b5b4; font-size: 25px; }
+.family-tree-scope .person-card-text { display: flex; min-width: 0; flex-direction: column; gap: 4px; line-height: 1.1; }
+.family-tree-scope .person-card-text strong { font-size: 11px; overflow-wrap: anywhere; }
+.family-tree-scope .person-card-text > span { font-size: 10px; color: #536368; }
+.family-tree-scope .person-card .react-flow__handle { opacity: 0; width: 4px; height: 4px; min-width: 4px; min-height: 4px; }
+.family-tree-scope .canvas-controls { position: absolute; z-index: 5; right: 14px; bottom: 18px; display: flex; flex-direction: column; gap: 4px; }
+.family-tree-scope .canvas-controls button { width: 34px; height: 34px; background: white; color: #5c6669; border: 1px solid #e2e4e3; border-radius: 4px; box-shadow: 0 1px 5px #0002; font-size: 20px; line-height: 1; }
+.family-tree-scope .canvas-controls button:hover { background: #f4f8f8; }
+.family-tree-scope button:focus-visible, .family-tree-scope select:focus-visible, .family-tree-scope input:focus-visible { outline: 2px solid #2e829c; outline-offset: 2px; }
+@media (max-width: 700px) {
+  .family-tree-scope .app-header { height: 50px; flex-basis: 50px; padding: 0 14px; }
+  .family-tree-scope .app-header strong { font-size: 14px; }
+  .family-tree-scope .app-header > span:not(.header-view) { display: none; }
+  .family-tree-scope .family-body { flex-direction: column; }
+  .family-tree-scope .details-panel { flex: none; border-right: 0; border-bottom: 1px solid #ddd; }
+  .family-tree-scope .profile-summary { padding: 12px 15px; }
+  .family-tree-scope .profile-photo { width: 48px; height: 48px; }
+  .family-tree-scope .detail-section { padding: 10px 15px; }
+  .family-tree-scope .detail-section h3 { margin-bottom: 8px; }
+  .family-tree-scope .relative-group { display: inline-block; vertical-align: top; margin: 0 14px 5px 0; }
+  .family-tree-scope .relative-group p { margin-top: 3px; }
+  .family-tree-scope .demo-note { margin: 8px 15px 12px; }
+  .family-tree-scope .tree-toolbar { align-items: flex-start; flex-direction: column; gap: 8px; padding: 10px 12px; }
+  .family-tree-scope .toolbar-controls { flex: 0 1 auto; width: 100%; justify-content: space-between; gap: 8px; }
+  .family-tree-scope .search-wrap { flex: 1 1 120px; }
+  .family-tree-scope .canvas { flex: none; height: 60vh; min-height: 500px; }
+}
+.family-tree-scope { position: relative; width: calc(100vw - 32px); max-width: calc(100vw - 32px); left: 50%; transform: translateX(-50%); }

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect, useContext } from "react";
+import { useState, useEffect, useContext, useRef } from "react";
 import Link from "next/link";
 import Header from "../../../app/components/Header";
 import Footer from "../../../app/components/Footer";
+import FamilyTreePanel from "../../../app/components/FamilyTreePanel";
 import { LanguageContext } from "../../../app/context/LanguageContext";
 import {
   fetchPublishedPost,
@@ -51,6 +52,7 @@ function transformPost(row, language) {
     date: formatDate(row.date_publish, language),
     date_publish: row.date_publish,
     slug: row.slug,
+    id: String(row.id),
   };
 }
 
@@ -64,6 +66,7 @@ export default function BlogPostPage({ params }) {
   const [nextPost, setNextPost] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const loadedSlug = useRef(null);
 
   // Unwrap params (Next.js App Router params is a Promise)
   useEffect(() => {
@@ -75,7 +78,7 @@ export default function BlogPostPage({ params }) {
     if (!slug) return;
 
     async function fetchPost() {
-      setLoading(true);
+      if (loadedSlug.current !== slug) setLoading(true);
       setError(null);
       try {
         const currentPost = await fetchPublishedPost(slug);
@@ -87,6 +90,7 @@ export default function BlogPostPage({ params }) {
         }
 
         setPost(transformPost(currentPost, language));
+        loadedSlug.current = slug;
 
         const publishedPosts = await fetchPublishedPosts();
         const adjacentPosts = getAdjacentPublishedPosts(
@@ -215,6 +219,8 @@ export default function BlogPostPage({ params }) {
             <p key={index}>{paragraph.normalize("NFC")}</p>
           ))}
         </article>
+
+        {post.id === "2" && post.slug === "my-family-tree" && <FamilyTreePanel language={language} />}
 
         {/* Prev / Next navigation */}
         <div className="border-t border-[#E5E3DB] dark:border-[#2C2C2A] mt-16 pt-8 flex flex-col sm:flex-row justify-between items-center gap-6">
