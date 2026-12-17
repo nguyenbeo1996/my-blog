@@ -11,7 +11,9 @@
   "dependencies": {
     "@supabase/ssr": "^0.9.0",
     "@supabase/supabase-js": "^2.100.1",
+    "@xyflow/react": "^13.1.0",
     "dotenv": "^17.3.1",
+    "elkjs": "^0.12.2",
     "mssql": "^12.8.4",
     "next": "^16.2.1",
     "next-auth": "5.0.0-beta.32",
