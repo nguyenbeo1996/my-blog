@@ -28,13 +28,34 @@ const securityHeaders = [
   },
 ];
 
+// City history pages (public/cities/*.html) are embedded by the blog itself.
+// Only same-origin framing is allowed; every other protection stays the same.
+const cityFrameHeaders = [
+  {
+    key: "Content-Security-Policy",
+    value: securityHeaders[0].value.replace("style-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com").concat("; font-src 'self' https://fonts.gstatic.com").replace(
+      "frame-ancestors 'none'",
+      "frame-ancestors 'self'"
+    ),
+  },
+  {
+    key: "X-Frame-Options",
+    value: "SAMEORIGIN",
+  },
+];
+
 const nextConfig = {
   // Apply the same protections to pages and API/Auth.js callback routes.
+  // The later /cities rule overrides only the framing headers for that path.
   async headers() {
     return [
       {
         source: "/:path*",
         headers: securityHeaders,
+      },
+      {
+        source: "/cities/:path*",
+        headers: cityFrameHeaders,
       },
     ];
   },
