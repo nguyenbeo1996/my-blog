@@ -153,6 +153,7 @@ export default function PostForm({ initialData = null, isEdit = false }) {
               <option value="Cuộc sống">Cuộc sống (Life)</option>
               <option value="Phân tích Dữ liệu">Phân tích dữ liệu (Data Analysis)</option>
               <option value="Khoa học">Khoa học (Science)</option>
+              <option value="Cuộc sống và lịch sử">Cuộc sống và lịch sử (Life &amp; History)</option>
             </select>
           </div>
           <div>
