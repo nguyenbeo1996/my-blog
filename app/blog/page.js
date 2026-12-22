@@ -14,6 +14,7 @@ const CATEGORY_EN_MAP = {
   "Phân tích Dữ liệu": "Data Analysis",
   "Cuộc sống": "Life",
   "Khoa học": "Science",
+  "Cuộc sống và lịch sử": "Life & History",
 };
 
 // Format date_publish (e.g. "2026-03-16") to localized string

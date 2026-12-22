@@ -7,8 +7,8 @@ const securityHeaders = [
       "base-uri 'self'",
       "object-src 'none'",
       "frame-ancestors 'none'",
-      "form-action 'self' https://<scrubbed-url-domain>",
-      "img-src 'self' data: https://<scrubbed-url-domain>",
+      "form-action 'self' https://login.microsoftonline.com",
+      "img-src 'self' data: https://flagcdn.com",
       "style-src 'self' 'unsafe-inline'",
       "script-src 'self' 'unsafe-inline'",
       "connect-src 'self'",
@@ -33,7 +33,7 @@ const securityHeaders = [
 const cityFrameHeaders = [
   {
     key: "Content-Security-Policy",
-    value: securityHeaders[0].value.replace(
+    value: securityHeaders[0].value.replace("style-src 'self' 'unsafe-inline'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com").concat("; font-src 'self' https://fonts.gstatic.com").replace(
       "frame-ancestors 'none'",
       "frame-ancestors 'self'"
     ),
