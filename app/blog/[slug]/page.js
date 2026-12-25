@@ -5,6 +5,7 @@ import Link from "next/link";
 import Header from "../../../app/components/Header";
 import Footer from "../../../app/components/Footer";
 import FamilyTreePanel from "../../../app/components/FamilyTreePanel";
+import HealthDashboardPanel from "../../../app/components/HealthDashboardPanel";
 import { LanguageContext } from "../../../app/context/LanguageContext";
 import {
   fetchPublishedPost,
@@ -221,6 +222,8 @@ export default function BlogPostPage({ params }) {
         </article>
 
         {post.id === "2" && post.slug === "my-family-tree" && <FamilyTreePanel language={language} />}
+
+        {post.slug === "health-data-dashboard" && <HealthDashboardPanel language={language} />}
 
         {/* Prev / Next navigation */}
         <div className="border-t border-[#E5E3DB] dark:border-[#2C2C2A] mt-16 pt-8 flex flex-col sm:flex-row justify-between items-center gap-6">
