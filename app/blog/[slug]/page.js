@@ -57,6 +57,23 @@ function transformPost(row, language) {
   };
 }
 
+// Shown only if loading takes longer than 3 seconds (e.g. the database is waking up).
+function SlowLoadHint({ language }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 3000);
+    return () => clearTimeout(timer);
+  }, []);
+  if (!slow) return null;
+  return (
+    <p className="mt-2 text-xs" role="status">
+      {language === "vi"
+        ? "Máy chủ dữ liệu đang khởi động lại sau thời gian nghỉ, vui lòng chờ thêm vài giây."
+        : "The data server is waking up after a quiet period. Please wait a few more seconds."}
+    </p>
+  );
+}
+
 export default function BlogPostPage({ params }) {
   const { language } = useContext(LanguageContext);
 
@@ -82,7 +99,12 @@ export default function BlogPostPage({ params }) {
       if (loadedSlug.current !== slug) setLoading(true);
       setError(null);
       try {
-        const currentPost = await fetchPublishedPost(slug);
+        // Request the post and the post list at the same time instead of one after the other.
+        // The list only feeds the Previous/Next links, so a failure there must not break the article.
+        const [currentPost, publishedPosts] = await Promise.all([
+          fetchPublishedPost(slug),
+          fetchPublishedPosts().catch(() => null),
+        ]);
         if (!currentPost) {
           setPost(null);
           setPrevPost(null);
@@ -93,9 +115,8 @@ export default function BlogPostPage({ params }) {
         setPost(transformPost(currentPost, language));
         loadedSlug.current = slug;
 
-        const publishedPosts = await fetchPublishedPosts();
         const adjacentPosts = getAdjacentPublishedPosts(
-          publishedPosts,
+          publishedPosts ?? [],
           currentPost.date_publish
         );
         setPrevPost(
@@ -139,6 +160,7 @@ export default function BlogPostPage({ params }) {
         <Header />
         <main className="max-w-3xl mx-auto px-4 py-20 text-center text-[#AC9E85] dark:text-[#8B8B87]">
           <p className="text-sm">{language === "vi" ? "Đang tải bài viết..." : "Loading article..."}</p>
+          <SlowLoadHint language={language} />
         </main>
         <Footer />
       </div>

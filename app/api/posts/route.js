@@ -2,6 +2,7 @@ import {
   createSafeSqlDiagnostic,
 } from "../../lib/server/azure-sql.js";
 import { listPublishedPosts } from "../../lib/server/posts-repository.js";
+import { createStaleCache } from "../../lib/server/stale-cache.mjs";
 
 function safeErrorCode(error) {
   const code = error?.code;
@@ -31,4 +32,12 @@ export function createGetPostsHandler(
   };
 }
 
-export const GET = createGetPostsHandler();
+// Cache the public post list for 5 minutes so most visitors do not wait for the database.
+const listPostsCached = createStaleCache(listPublishedPosts, {
+  onBackgroundError: (error) => console.error(
+    "[api/posts] background refresh failed",
+    createSafeSqlDiagnostic(error, "GET /api/posts", "refresh")
+  ),
+});
+
+export const GET = createGetPostsHandler(listPostsCached);
