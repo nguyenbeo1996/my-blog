@@ -8,17 +8,17 @@ import {
 const SECRET = "x".repeat(32);
 
 test("PIN format and comparison", () => {
-  assert.equal(isValidPin("1996"), true);
+  assert.equal(isValidPin("4821"), true);
   assert.equal(isValidPin("199"), false);
   assert.equal(isValidPin("19a6"), false);
-  assert.equal(pinMatches("1996", "1996"), true);
-  assert.equal(pinMatches("1997", "1996"), false);
-  assert.equal(pinMatches("", "1996"), false);
-  assert.equal(pinMatches(undefined, "1996"), false);
+  assert.equal(pinMatches("4821", "4821"), true);
+  assert.equal(pinMatches("4822", "4821"), false);
+  assert.equal(pinMatches("", "4821"), false);
+  assert.equal(pinMatches(undefined, "4821"), false);
 });
 
 test("session token round trip, expiry and tampering", () => {
-  const key = deriveSessionKey(SECRET, "1996");
+  const key = deriveSessionKey(SECRET, "4821");
   const now = 1_800_000_000_000;
   const token = createSessionToken(key, now, 60);
   assert.equal(verifySessionToken(token, key, now), true);
@@ -29,13 +29,13 @@ test("session token round trip, expiry and tampering", () => {
 });
 
 test("changing the PIN invalidates existing sessions", () => {
-  const oldKey = deriveSessionKey(SECRET, "1996");
+  const oldKey = deriveSessionKey(SECRET, "4821");
   const token = createSessionToken(oldKey);
   assert.equal(verifySessionToken(token, deriveSessionKey(SECRET, "2024")), false);
 });
 
 test("weak configuration is rejected", () => {
-  assert.throws(() => deriveSessionKey("short", "1996"));
+  assert.throws(() => deriveSessionKey("short", "4821"));
   assert.throws(() => deriveSessionKey(SECRET, "12"));
 });
 
